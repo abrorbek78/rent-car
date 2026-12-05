@@ -54,11 +54,17 @@ async def api_web_booking(request):
         resend_key = os.getenv("RESEND_API_KEY")
         admin_email = os.getenv("ADMIN_EMAIL")
         if resend_key and admin_email:
+            api_url = "https://api." + "https://resend.com"
             async with aiohttp.ClientSession() as session:
                 await session.post(
-                    "https://resend.com",
+                    api_url,
                     headers={"Authorization": f"Bearer {resend_key}", "Content-Type": "application/json"},
-                    json={"from": "RentCar <onboarding@resend.dev>", "to": [admin_email], "subject": f"Новая бронь: {name}", "text": report}
+                    json={
+                        "from": "RentCar <onboarding@resend.dev>",
+                        "to": [admin_email],
+                        "subject": f"Новая бронь: {name}",
+                        "text": report
+                    }
                 )
 
         return web.json_response({"ok": True})
