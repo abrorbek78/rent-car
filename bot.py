@@ -25,7 +25,7 @@ async def main():
     runner = web.AppRunner(create_web_app(bot))
     await runner.setup()
     await web.TCPSite(runner, "0.0.0.0", int(os.getenv("PORT", 8080))).start()
-    logging.info("Веб-сервер запущен на порту int(os.getenv("PORT", 8080))")
+    logging.info("Веб-сервер запущен")
     await dp.start_polling(bot)
 
 asyncio.run(main())
