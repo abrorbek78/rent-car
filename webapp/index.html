@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Rent Car Uzbekistan</title>
   <script src="https://telegram.org"></script>
   <style>
@@ -15,22 +15,20 @@
       --btn-text: var(--tg-theme-button-text-color, #ffffff);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 16px 16px 95px; }
+    body { background: var(--bg); color: var(--text); padding: 16px; padding-bottom: 90px; }
     header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     h1 { font-size: 20px; font-weight: 700; }
-    .langs { display: flex; gap: 6px; }
-    .lang-btn { background: var(--sec); color: var(--hint); border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .lang-btn.active { background: var(--btn); color: var(--btn-text); border-color: var(--btn); }
-    .card { background: var(--sec); border-radius: 16px; overflow: hidden; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
-    .card img { width: 100%; height: 200px; object-fit: cover; display: block; background: #374151; }
+    .lang-btn { background: var(--sec); color: var(--text); border: 1px solid rgba(255,255,255,0.1); padding: 6px 12px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    .card { background: var(--sec); border-radius: 16px; overflow: hidden; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+    .card img { width: 100%; height: 190px; object-fit: cover; display: block; background: #374151; }
     .card-body { padding: 14px; }
     .card-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
-    .card-specs { font-size: 13px; color: var(--hint); margin-bottom: 12px; }
+    .card-specs { font-size: 13px; color: var(--hint); margin-bottom: 10px; }
     .card-footer { display: flex; justify-content: space-between; align-items: center; }
     .price { font-size: 16px; font-weight: 700; color: #34d399; }
     .btn { background: var(--btn); color: var(--btn-text); border: none; padding: 10px 16px; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 14px; }
     .btn.added { background: #10b981; }
-    .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: var(--sec); padding: 12px 16px; border-top: 1px solid rgba(255,255,255,0.12); display: flex; justify-content: space-between; align-items: center; z-index: 10; }
+    .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: var(--sec); padding: 12px 16px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center; z-index: 10; }
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 20; align-items: flex-end; }
     .modal.open { display: flex; }
     .modal-content { background: var(--bg); width: 100%; border-radius: 20px 20px 0 0; padding: 20px; max-height: 90vh; overflow-y: auto; }
@@ -46,60 +44,57 @@
 <body>
   <header>
     <h1 id="title">🚘 Автопарк</h1>
-    <div class="langs">
-      <button class="lang-btn active" id="btn-ru" onclick="setLang('ru')">RU</button>
-      <button class="lang-btn" id="btn-uz" onclick="setLang('uz')">UZ</button>
-      <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
-    </div>
+    <button class="lang-btn" onclick="toggleLang()" id="langBtn">O'zbekcha</button>
   </header>
 
   <div id="catalog"></div>
 
   <div class="bottom-bar" id="bottomBar" style="display:none;">
     <div>
-      <div style="font-size:12px;color:var(--hint)" id="selectedLabel"></div>
-      <div style="font-size:16px;font-weight:700" id="totalLabel"></div>
+      <div style="font-size:12px;color:var(--hint)" id="selectedLabel">Выбрано авто: 0</div>
+      <div style="font-size:16px;font-weight:700" id="totalLabel">0 UZS / сут.</div>
     </div>
-    <button class="btn" onclick="openModal()" id="checkoutBtn"></button>
+    <button class="btn" onclick="openModal()" id="checkoutBtn">Оформить бронь</button>
   </div>
+
   <div class="modal" id="bookingModal">
     <div class="modal-content">
       <button class="close-btn" onclick="closeModal()">✕</button>
-      <h2 style="margin-bottom:14px;" id="modalTitle"></h2>
-      <div id="formArea">
+      <h2 style="margin-bottom:14px;" id="modalTitle">Оформление аренды</h2>
+<div id="formArea">
         <div class="row">
           <div class="field">
-            <label id="lblStart"></label>
-            <input type="date" id="startDate" onchange="recalc()">
+            <label id="lblStart">Дата начала</label>
+            <input type="date" id="startDate" onchange="recalc()" />
           </div>
           <div class="field">
-            <label id="lblEnd"></label>
-            <input type="date" id="endDate" onchange="recalc()">
+            <label id="lblEnd">Дата возврата</label>
+            <input type="date" id="endDate" onchange="recalc()" />
           </div>
         </div>
         <div class="field">
-          <label id="lblName"></label>
-          <input type="text" id="clientName">
+          <label id="lblName">Ваше имя</label>
+          <input type="text" id="clientName" placeholder="Аброрбек" />
         </div>
         <div class="field">
-          <label id="lblPhone"></label>
-          <input type="tel" id="clientPhone" placeholder="+998901234567">
+          <label id="lblPhone">Телефон (+998...)</label>
+          <input type="tel" id="clientPhone" placeholder="+998901234567" />
         </div>
         <div class="field">
-          <label id="lblPay"></label>
+          <label id="lblPay">Способ оплаты</label>
           <select id="payMethod">
-            <option value="Наличные при получении">💵 Наличные / карта</option>
+            <option value="Наличные при получении">💵 Наличные / карта при получении</option>
             <option value="Payme">💳 Payme</option>
             <option value="Click">💳 Click</option>
           </select>
         </div>
-        <div style="margin:14px 0;font-weight:700;font-size:16px;" id="finalSum"></div>
-        <button class="btn" style="width:100%;padding:14px;" onclick="submitBooking()" id="submitBtn"></button>
+        <div style="margin:14px 0;font-weight:700;font-size:16px;" id="finalSum">Итого: 0 UZS</div>
+        <button class="btn" style="width:100%;padding:14px;" onclick="submitBooking()" id="submitBtn">Подтвердить бронь</button>
       </div>
       <div id="successArea" class="success-box" style="display:none;">
         <div style="font-size:42px;margin-bottom:10px;">✅</div>
-        <h3 id="okTitle"></h3>
-        <p style="color:var(--hint);margin-top:8px;" id="okDesc"></p>
+        <h3 id="okTitle">Заявка принята!</h3>
+        <p style="color:var(--hint);margin-top:8px;" id="okDesc">Менеджер свяжется с вами в ближайшее время.</p>
       </div>
     </div>
   </div>
@@ -109,25 +104,24 @@
     if (tg) { tg.ready(); tg.expand(); }
 
     const CARS = [
-      { id: 'cobalt', name: 'Chevrolet Cobalt AT', price: 350000, photo: '/images/cobalt.jpg', specs: { ru: 'Автомат • Кондиционер • Бензин', uz: 'Avtomat • Konditsioner • Benzin', en: 'Automatic • A/C • Petrol' } },
-      { id: 'malibu', name: 'Chevrolet Malibu 2 Turbo', price: 750000, photo: '/images/malibu.jpg', specs: { ru: '2.0 Turbo • Панорама • Кожа', uz: '2.0 Turbo • Panorama • Charm', en: '2.0 Turbo • Sunroof • Leather' } },
-      { id: 'k5', name: 'Kia K5 GT-Line', price: 850000, photo: '/images/k5.jpg', specs: { ru: 'Бизнес-класс • Камера 360° • Автомат', uz: 'Biznes-klass • 360° kamera • Avtomat', en: 'Business Class • 360° Camera • Auto' } }
+      { id: "cobalt", name: "Chevrolet Cobalt AT", price: 350000, photo: "/images/cobalt.jpg", specs: { ru: "Автомат • Кондиционер • Бензин", uz: "Avtomat • Konditsioner • Benzin" } },
+      { id: "malibu", name: "Chevrolet Malibu 2 Turbo", price: 750000, photo: "/images/malibu.jpg", specs: { ru: "2.0 Turbo • Панорама • Кожа", uz: "2.0 Turbo • Panorama • Charm" } },
+      { id: "k5", name: "Kia K5 GT-Line", price: 850000, photo: "/images/k5.jpg", specs: { ru: "Бизнес-класс • Камера 360° • Автомат", uz: "Biznes-klass • 360° kamera • Avtomat" } }
     ];
 
-    let lang = 'ru';
+    let lang = "ru";
     let cart = new Set();
 
     const I18N = {
-      ru: { title: '🚘 Автопарк', add: 'Выбрать', added: '✓ Выбрано', sel: 'Выбрано авто: ', perDay: ' UZS / сут.', checkout: 'Оформить бронь', modalTitle: 'Оформление аренды', lblStart: 'Дата начала', lblEnd: 'Дата возврата', lblName: 'Ваше имя', lblPhone: 'Телефон (+998...)', lblPay: 'Способ оплаты', submit: 'Подтвердить бронь', total: 'Итого: ', days: ' сут.', okTitle: 'Заявка принята!', okDesc: 'Менеджер свяжется с вами в ближайшее время.' },
-      uz: { title: '🚘 Avtopark', add: 'Tanlash', added: '✓ Tanlangan', sel: 'Tanlangan avtomobillar: ', perDay: ' UZS / kun', checkout: 'Bron qilish', modalTitle: 'Ijarani rasmiylashtirish', lblStart: 'Boshlanish sanasi', lblEnd: 'Qaytarish sanasi', lblName: 'Ismingiz', lblPhone: 'Telefon (+998...)', lblPay: "To'lov turi", submit: 'Bronni tasdiqlash', total: 'Jami: ', days: ' kun', okTitle: 'Buyurtma qabul qilindi!', okDesc: "Menejer tez orada siz bilan bog'lanadi." },
-      en: { title: '🚘 Car Fleet', add: 'Select', added: '✓ Selected', sel: 'Selected cars: ', perDay: ' UZS / day', checkout: 'Book Now', modalTitle: 'Rental Booking', lblStart: 'Start Date', lblEnd: 'Return Date', lblName: 'Your Name', lblPhone: 'Phone (+998...)', lblPay: 'Payment Method', submit: 'Confirm Booking', total: 'Total: ', days: ' days', okTitle: 'Booking Received!', okDesc: 'Our manager will contact you shortly.' }
+      ru: { title: "🚘 Автопарк", langBtn: "O'zbekcha", add: "Выбрать", added: "✓ Выбрано", sel: "Выбрано авто: ", perDay: " UZS / сут.", checkout: "Оформить бронь", modalTitle: "Оформление аренды", lblStart: "Дата начала", lblEnd: "Дата возврата", lblName: "Ваше имя", lblPhone: "Телефон (+998...)", lblPay: "Способ оплаты", submit: "Подтвердить бронь", total: "Итого: ", days: " сут.", okTitle: "Заявка принята!", okDesc: "Менеджер свяжется с вами в ближайшее время." },
+      uz: { title: "🚘 Avtopark", langBtn: "Русский", add: "Tanlash", added: "✓ Tanlangan", sel: "Tanlangan avtomobillar: ", perDay: " UZS / kun", checkout: "Bron qilish", modalTitle: "Ijarani rasmiylashtirish", lblStart: "Boshlanish sanasi", lblEnd: "Qaytarish sanasi", lblName: "Ismingiz", lblPhone: "Telefon (+998...)", lblPay: "To'lov turi", submit: "Bronni tasdiqlash", total: "Jami: ", days: " kun", okTitle: "Buyurtma qabul qilindi!", okDesc: "Menejer tez orada siz bilan bog'lanadi." }
     };
 
-    function setLang(l) {
-      lang = l;
-      ['ru', 'uz', 'en'].forEach(x => document.getElementById('btn-' + x).classList.toggle('active', x === lang));
+    function toggleLang() {
+      lang = lang === "ru" ? "uz" : "ru";
       render();
     }
+
     function toggleCar(id) {
       if (cart.has(id)) cart.delete(id);
       else cart.add(id);
@@ -136,20 +130,21 @@
 
     function render() {
       const t = I18N[lang];
-      document.getElementById('title').innerText = t.title;
-      document.getElementById('checkoutBtn').innerText = t.checkout;
-      document.getElementById('modalTitle').innerText = t.modalTitle;
-      document.getElementById('lblStart').innerText = t.lblStart;
-      document.getElementById('lblEnd').innerText = t.lblEnd;
-      document.getElementById('lblName').innerText = t.lblName;
-      document.getElementById('lblPhone').innerText = t.lblPhone;
-      document.getElementById('lblPay').innerText = t.lblPay;
-      document.getElementById('submitBtn').innerText = t.submit;
-      document.getElementById('okTitle').innerText = t.okTitle;
-      document.getElementById('okDesc').innerText = t.okDesc;
+      document.getElementById("title").innerText = t.title;
+      document.getElementById("langBtn").innerText = t.langBtn;
+      document.getElementById("checkoutBtn").innerText = t.checkout;
+document.getElementById("modalTitle").innerText = t.modalTitle;
+      document.getElementById("lblStart").innerText = t.lblStart;
+      document.getElementById("lblEnd").innerText = t.lblEnd;
+      document.getElementById("lblName").innerText = t.lblName;
+      document.getElementById("lblPhone").innerText = t.lblPhone;
+      document.getElementById("lblPay").innerText = t.lblPay;
+      document.getElementById("submitBtn").innerText = t.submit;
+      document.getElementById("okTitle").innerText = t.okTitle;
+      document.getElementById("okDesc").innerText = t.okDesc;
 
-      const list = document.getElementById('catalog');
-      list.innerHTML = '';
+      const list = document.getElementById("catalog");
+      list.innerHTML = "";
       let daySum = 0;
 
       CARS.forEach(c => {
@@ -157,20 +152,37 @@
         if (inCart) daySum += c.price;
         list.innerHTML += 
           <div class="card">
-            <img src="${c.photo}" alt="${c.name}">
+            <img src="${c.photo}" alt="${c.name}" />
             <div class="card-body">
               <div class="card-title">${c.name}</div>
               <div class="card-specs">${c.specs[lang]}</div>
               <div class="card-footer">
-                <div class="price">${c.price.toLocaleString('ru-RU')}${t.perDay}</div>
+                <div class="price">${c.price.toLocaleString("ru-RU")}${t.perDay}</div>
                 <button class="btn ${inCart ? 'added' : ''}" onclick="toggleCar('${c.id}')">${inCart ? t.added : t.add}</button>
               </div>
             </div>
           </div>;
       });
 
-      document.getElementById('bottomBar').style.display = cart.size > 0 ? 'flex' : 'none';
-      document.getElementById('selectedLabel').innerText = t.sel + cart.size;
-      document.getElementById('totalLabel').innerText = daySum.toLocaleString('ru-RU') + t.perDay;
+      const bar = document.getElementById("bottomBar");
+      bar.style.display = cart.size > 0 ? "flex" : "none";
+      document.getElementById("selectedLabel").innerText = t.sel + cart.size;
+      document.getElementById("totalLabel").innerText = daySum.toLocaleString("ru-RU") + t.perDay;
       recalc();
+    }
+
+    function getDays() {
+      const s = document.getElementById("startDate").value;
+      const e = document.getElementById("endDate").value;
+      if (!s || !e) return 1;
+      const diff = Math.round((new Date(e) - new Date(s)) / 86400000);
+      return diff >= 1 ? diff : 1;
+    }
+
+    function recalc() {
+      const t = I18N[lang];
+      const days = getDays();
+      let sum = 0;
+      CARS.forEach(c => { if (cart.has(c.id)) sum += c.price * days; });
+      document.getElementById("finalSum").innerText = ${t.total}${sum.toLocaleString("ru-RU")} UZS (${days}${t.days});
     }
