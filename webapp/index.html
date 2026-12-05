@@ -123,8 +123,46 @@
     function recalc(){const t=I18N[lang],d=getDays();let sum=0;CARS.forEach(c=>{if(cart.has(c.id))sum+=c.price*d});document.getElementById('finalSum').innerText=t.total+sum.toLocaleString('ru-RU')+' UZS ('+d+t.days+')'}
     function openModal(){const today=new Date().toISOString().split('T')[0],tom=new Date(Date.now()+864e5).toISOString().split('T')[0];if(!document.getElementById('startDate').value)document.getElementById('startDate').value=today;if(!document.getElementById('endDate').value)document.getElementById('endDate').value=tom;if(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&!document.getElementById('clientName').value)document.getElementById('clientName').value=tg.initDataUnsafe.user.first_name||'';recalc();document.getElementById('formArea').style.display='block';document.getElementById('successArea').style.display='none';document.getElementById('bookingModal').classList.add('open')}
     function closeModal(){document.getElementById('bookingModal').classList.remove('open')}
-    async function submitBooking(){const name=document.getElementById('clientName').value.trim(),phone=document.getElementById('clientPhone').value.trim();if(!namephone.length<9){alert(lang==='ru'?'Введите имя и номер телефона!':lang==='uz'?'Ism va telefon raqamingizni kiriting!':'Enter name and phone!');return}const payload={cars:Array.from(cart),start_date:document.getElementById('startDate').value,end_date:document.getElementById('endDate').value,days:getDays(),name:name,phone:phone,payment:document.getElementById('payMethod').value,tg_user:tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user?'@'+(tg.initDataUnsafe.user.usernametg.initDataUnsafe.user.id):'Web'};try{const r=await fetch('/api/book',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(r.ok){document.getElementById('formArea').style.display='none';document.getElementById('successArea').style.display='block';cart.clear();render()}else alert('Error')}catch(e){alert('Network error')}}
-    render();
-  </script>
-</body>
-</html>
+   async function submitBooking() {
+      const name = document.getElementById('clientName').value.trim();
+      const phone = document.getElementById('clientPhone').value.trim();
+      if (!name || phone.length < 7) {
+        alert(lang === 'ru' ? 'Введите имя и телефон!' : lang === 'uz' ? 'Ism va telefon raqamingizni kiriting!' : 'Enter name and phone!');
+        return;
+      }
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.innerText = '...';
+      const payload = {
+        cars: Array.from(cart),
+        start_date: document.getElementById('startDate').value,
+        end_date: document.getElementById('endDate').value,
+        days: getDays(),
+        name: name,
+        phone: phone,
+        payment: document.getElementById('payMethod').value,
+        tg_user: (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? ('@' + (tg.initDataUnsafe.user.username || tg.initDataUnsafe.user.id)) : 'Web'
+      };
+      try {
+        const res = await fetch('/api/book', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          document.getElementById('formArea').style.display = 'none';
+          document.getElementById('successArea').style.display = 'block';
+          cart.clear();
+          render();
+        } else {
+          alert('Ошибка: ' + (data.error || res.status));
+        }
+      } catch (e) {
+        alert('Ошибка сети: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = I18N[lang].submit;
+      }
+    }
+    
