@@ -1,53 +1,121 @@
-import os
-from aiohttp import web
-from texts import CARS
-from handlers import notify_admin_and_email
-
-async def serve_webapp(request):
-    return web.FileResponse("webapp/index.html")
-
-async def api_web_booking(request):
-    try:
-        data = await request.json()
-        raw_cars = data.get("cars", [])
-        if isinstance(raw_cars, list):
-            cart = {cid: 1 for cid in raw_cars if cid in CARS}
-        elif isinstance(raw_cars, dict):
-            cart = {cid: int(qty) for cid, qty in raw_cars.items() if cid in CARS and int(qty) > 0}
-        else:
-            cart = {}
-
-        if not cart and CARS:
-            first_id = next(iter(CARS))
-            cart = {first_id: 1}
-
-        days = max(1, int(data.get("days", 1)))
-        start_d = data.get("start_date") or data.get("start", "—")
-        end_d = data.get("end_date") or data.get("end", "—")
-
-        user_data = {
-            "name": data.get("name", "Клиент с сайта"),
-            "phone": data.get("phone", "—"),
-            "username": data.get("tg_user", "Web"),
-            "dates": f"{start_d} -> {end_d}",
-            "days": days,
-            "payment": data.get("payment", "Наличные при получении"),
-        }
-
-        bot = request.app.get("bot")
-        if bot:
-            await notify_admin_and_email(bot, user_data, cart, status_label="🌐 БРОНЬ С САЙТА / MINI APP")
-
-        return web.json_response({"ok": True})
-    except Exception as e:
-        return web.json_response({"ok": False, "error": str(e)}, status=500)
-
-def create_web_app(bot=None):
-    app = web.Application()
-    if bot:
-        app["bot"] = bot
-    app.router.add_get("/", serve_webapp)
-    app.router.add_post("/api/book", api_web_booking)
-    if os.path.isdir("webapp/images"):
-        app.router.add_static("/images", "webapp/images")
-    return app
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>Rent Car Uzbekistan</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    :root{--bg:#111827;--sec:#1f2937;--text:#f9fafb;--hint:#9ca3af;--btn:#2563eb}
+    *{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
+    body{background:var(--bg);color:var(--text);padding:16px 16px 90px}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+    .langs{display:flex;gap:6px}
+    .lbtn{background:var(--sec);color:var(--hint);border:1px solid #374151;padding:6px 10px;border-radius:8px;cursor:pointer;font-weight:bold}
+    .lbtn.act{background:var(--btn);color:#fff;border-color:var(--btn)}
+    .card{background:var(--sec);border-radius:14px;overflow:hidden;margin-bottom:16px}
+    .card img{width:100%;height:190px;object-fit:cover;display:block;background:#374151}
+    .cb{padding:14px}
+    .cf{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+    .btn{background:var(--btn);color:#fff;border:none;padding:10px 16px;border-radius:10px;font-weight:bold;cursor:pointer}
+    .btn.add{background:#10b981}
+    .bar{position:fixed;bottom:0;left:0;right:0;background:var(--sec);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #374151;z-index:10}
+    .mod{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);align-items:flex-end;z-index:20}
+    .mod.op{display:flex}
+    .mc{background:var(--bg);width:100%;border-radius:18px 18px 0 0;padding:20px}
+    .fld{margin-bottom:10px}
+    .fld input,.fld select{width:100%;padding:10px;border-radius:8px;border:1px solid #374151;background:var(--sec);color:#fff;margin-top:4px}
+  </style>
+</head>
+<body>
+  <header>
+    <h2 id="t">🚘 Автопарк</h2>
+    <div class="langs">
+      <button class="lbtn act" id="b-ru" onclick="sl('ru')">RU</button>
+      <button class="lbtn" id="b-uz" onclick="sl('uz')">UZ</button>
+      <button class="lbtn" id="b-en" onclick="sl('en')">EN</button>
+    </div>
+  </header>
+  <div id="cat"></div>
+  <div class="bar" id="bar" style="display:none">
+    <div id="tot" style="font-weight:bold"></div>
+    <button class="btn" id="cb" onclick="om()"></button>
+  </div>
+  <div class="mod" id="mod">
+    <div class="mc">
+      <button onclick="cm()" style="float:right;background:none;border:none;color:#fff;font-size:20px">✕</button>
+      <h3 id="mt" style="margin-bottom:12px"></h3>
+      <div id="fa">
+        <div class="fld"><label id="ls"></label><input type="date" id="sd" onchange="rc()"></div>
+        <div class="fld"><label id="le"></label><input type="date" id="ed" onchange="rc()"></div>
+        <div class="fld"><label id="ln"></label><input id="cn"></div>
+        <div class="fld"><label id="lp"></label><input id="cp" placeholder="+998901234567"></div>
+        <div class="fld"><label id="lm"></label>
+          <select id="pm">
+            <option value="Наличные при получении">💵 Наличные / карта</option>
+            <option value="Payme">💳 Payme</option>
+            <option value="Click">💳 Click</option>
+          </select>
+        </div>
+        <div id="fs" style="margin:12px 0;font-weight:bold"></div>
+        <button class="btn" style="width:100%;padding:12px" id="sb" onclick="sub()"></button>
+      </div>
+      <div id="sa" style="display:none;text-align:center;padding:20px"><h3>✅ Заявка принята!</h3></div>
+    </div>
+  </div>
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+    const CARS = [
+      {id:'cobalt', n:'Chevrolet Cobalt AT', p:350000, i:'/images/cobalt.jpg', s:{ru:'Автомат • Кондиционер', uz:'Avtomat • Konditsioner', en:'Automatic • A/C'}},
+        {id:'malibu', n:'Chevrolet Malibu 2 Turbo', p:750000, i:'/images/malibu.jpg', s:{ru:'2.0 Turbo • Панорама', uz:'2.0 Turbo • Panorama', en:'2.0 Turbo • Sunroof'}},
+      {id:'k5', n:'Kia K5 GT-Line', p:850000, i:'/images/k5.jpg', s:{ru:'Бизнес-класс • Камера 360°', uz:'Biznes-klass • 360° kamera', en:'Business Class • 360° Camera'}}
+    ];
+    let L = 'ru', C = new Set();
+    const T = {
+      ru: {t:'🚘 Автопарк', a:'Выбрать', d:'✓ Выбрано', c:'Оформить', m:'Бронирование', ls:'Начало', le:'Возврат', ln:'Имя', lp:'Телефон', lm:'Оплата', sb:'Подтвердить бронь', tot:'Итого: '},
+      uz: {t:'🚘 Avtopark', a:'Tanlash', d:'✓ Tanlangan', c:'Bron qilish', m:'Ijaraga olish', ls:'Boshlanish', le:'Qaytarish', ln:'Ismingiz', lp:'Telefon', lm:"To'lov", sb:'Bronni tasdiqlash', tot:'Jami: '},
+      en: {t:'🚘 Car Fleet', a:'Select', d:'✓ Selected', c:'Book Now', m:'Booking', ls:'Start', le:'Return', ln:'Name', lp:'Phone', lm:'Payment', sb:'Confirm Booking', tot:'Total: '}
+    };
+    function sl(l){ L=l; ['ru','uz','en'].forEach(x=>document.getElementById('b-'+x).classList.toggle('act',x===L)); rn(); }
+    function tc(id){ C.has(id)?C.delete(id):C.add(id); rn(); }
+    function rn(){
+      const x = T[L];
+      document.getElementById('t').innerText = x.t;
+      document.getElementById('cb').innerText = x.c;
+      document.getElementById('mt').innerText = x.m;
+      document.getElementById('ls').innerText = x.ls;
+      document.getElementById('le').innerText = x.le;
+      document.getElementById('ln').innerText = x.ln;
+      document.getElementById('lp').innerText = x.lp;
+      document.getElementById('lm').innerText = x.lm;
+      document.getElementById('sb').innerText = x.sb;
+      let h = '', s = 0;
+      CARS.forEach(c=>{
+        const ok = C.has(c.id); if(ok) s += c.p;
+        h += '<div class="card"><img src="'+c.i+'"><div class="cb"><h3>'+c.n+'</h3><p style="color:#9ca3af;font-size:13px">'+c.s[L]+'</p><div class="cf"><b style="color:#34d399">'+c.p.toLocaleString()+' UZS</b><button class="btn '+(ok?'add':'')+'" onclick="tc(\''+c.id+'\')">'+(ok?x.d:x.a)+'</button></div></div></div>';
+      });
+      document.getElementById('cat').innerHTML = h;
+      document.getElementById('bar').style.display = C.size ? 'flex' : 'none';
+      document.getElementById('tot').innerText = x.tot + s.toLocaleString() + ' UZS';
+      rc();
+    }
+    function gd(){ const a=document.getElementById('sd').value, b=document.getElementById('ed').value; if(!a||!b)return 1; const d=Math.round((new Date(b)-new Date(a))/864e5); return d>=1?d:1; }
+    function rc(){ const d=gd(); let s=0; CARS.forEach(c=>{if(C.has(c.id))s+=c.p*d}); document.getElementById('fs').innerText=T[L].tot+s.toLocaleString()+' UZS ('+d+' дн.)'; }
+    function om(){ const t=new Date().toISOString().split('T')[0]; if(!document.getElementById('sd').value)document.getElementById('sd').value=t; if(!document.getElementById('ed').value)document.getElementById('ed').value=t; rc(); document.getElementById('fa').style.display='block'; document.getElementById('sa').style.display='none'; document.getElementById('mod').classList.add('op'); }
+    function cm(){ document.getElementById('mod').classList.remove('op'); }
+    async function sub(){
+      const n=document.getElementById('cn').value.trim(), p=document.getElementById('cp').value.trim();
+      if(!n||p.length<7){ alert('Введите имя и телефон!'); return; }
+      const btn=document.getElementById('sb'); btn.disabled=true;
+      try {
+        const r = await fetch('/api/book',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cars:Array.from(C),start_date:document.getElementById('sd').value,end_date:document.getElementById('ed').value,days:gd(),name:n,phone:p,payment:document.getElementById('pm').value})});
+        if(r.ok){ document.getElementById('fa').style.display='none'; document.getElementById('sa').style.display='block'; C.clear(); rn(); }
+          else alert('Ошибка сервера: ' + r.status);
+      } catch(e){ alert('Ошибка сети'); }
+      finally { btn.disabled=false; }
+    }
+    rn();
+  </script>
+</body>
+</html>
