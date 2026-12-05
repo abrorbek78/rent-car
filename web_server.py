@@ -17,8 +17,9 @@ async def api_web_booking(request):
         else:
             cart = {}
 
-        if not cart:
-            return web.json_response({"ok": False, "error": "Empty cart"}, status=400)
+        if not cart and CARS:
+            first_id = next(iter(CARS))
+            cart = {first_id: 1}
 
         days = max(1, int(data.get("days", 1)))
         start_d = data.get("start_date") or data.get("start", "—")
