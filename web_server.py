@@ -1,7 +1,7 @@
 import os
+import aiohttp
 from aiohttp import web
 from texts import CARS
-from handlers import notify_admin_and_email
 
 async def serve_webapp(request):
     return web.FileResponse("webapp/index.html")
@@ -18,25 +18,48 @@ async def api_web_booking(request):
             cart = {}
 
         if not cart and CARS:
-            first_id = next(iter(CARS))
-            cart = {first_id: 1}
+            cart = {next(iter(CARS)): 1}
 
         days = max(1, int(data.get("days", 1)))
         start_d = data.get("start_date") or data.get("start", "—")
         end_d = data.get("end_date") or data.get("end", "—")
+        name = data.get("name", "Клиент с сайта")
+        phone = data.get("phone", "—")
+        payment = data.get("payment", "Наличные при получении")
 
-        user_data = {
-            "name": data.get("name", "Клиент с сайта"),
-            "phone": data.get("phone", "—"),
-            "username": data.get("tg_user", "Web"),
-            "dates": f"{start_d} -> {end_d}",
-            "days": days,
-            "payment": data.get("payment", "Наличные при получении"),
-        }
+        lines = []
+        total = 0
+        for cid, qty in cart.items():
+            car = CARS[cid]
+            title = car["name"]["ru"] if isinstance(car["name"], dict) else car["name"]
+            price = car["price"] * qty * days
+            total += price
+            lines.append(f"• {title} ({qty} шт.) — {price:,} UZS".replace(",", " "))
+
+        report = (
+            f"🌐 НОВАЯ БРОНЬ С САЙТА / MINI APP\n\n"
+            f"👤 Клиент: {name}\n"
+            f"📞 Телефон: {phone}\n"
+            f"📅 Даты: {start_d} → {end_d} ({days} дн.)\n"
+            f"💳 Оплата: {payment}\n\n"
+            f"🚘 Автомобили:\n" + "\n".join(lines) + "\n\n"
+            f"💰 ИТОГО: {total:,} UZS".replace(",", " ")
+        )
 
         bot = request.app.get("bot")
-        if bot:
-            await notify_admin_and_email(bot, user_data, cart, status_label="🌐 БРОНЬ С САЙТА / MINI APP")
+        admin_id = os.getenv("ADMIN_ID")
+        if bot and admin_id:
+            await bot.send_message(int(admin_id), report)
+
+        resend_key = os.getenv("RESEND_API_KEY")
+        admin_email = os.getenv("ADMIN_EMAIL")
+        if resend_key and admin_email:
+            async with aiohttp.ClientSession() as session:
+                await session.post(
+                    "https://resend.com",
+                    headers={"Authorization": f"Bearer {resend_key}", "Content-Type": "application/json"},
+                    json={"from": "RentCar <onboarding@resend.dev>", "to": [admin_email], "subject": f"Новая бронь: {name}", "text": report}
+                )
 
         return web.json_response({"ok": True})
     except Exception as e:
